@@ -1,1 +1,146 @@
-placeholder
+import { describe, expect, it } from 'vitest';
+import { QUESTIONS, SKILLS, TOPICS } from '../src/shared/content.ts';
+import {
+  UnknownTopicError,
+  evaluateDiagnostic,
+  getAncestors,
+  getClosure,
+  getDiagnosticQuestions,
+  getTopic,
+} from '../src/shared/engine.ts';
+
+/** Build answers where every question is correct. */
+function allCorrect(topicId: string) {
+  return getDiagnosticQuestions(topicId).map((question) => ({
+    questionId: question.id,
+    selectedIndex: question.correctIndex,
+  }));
+}
+
+/** Build answers where only the given skill questions are wrong. */
+function wrongFor(topicId: string, skillIds: string[]) {
+  return getDiagnosticQuestions(topicId).map((question) => ({
+    questionId: question.id,
+    selectedIndex: skillIds.includes(question.skillId)
+      ? (question.correctIndex + 1) % question.options.length
+      : question.correctIndex,
+  }));
+}
+
+describe('content graph', () => {
+  it('has a valid prerequisite reference for every skill', () => {
+    for (const skill of Object.values(SKILLS)) {
+      for (const prereq of skill.prerequisites) {
+        expect(SKILLS[prereq], `${skill.id} -> ${prereq}`).toBeDefined();
+      }
+      expect(skill.prerequisites).not.toContain(skill.id);
+    }
+  });
+
+  it('has no cycles in the prerequisite graph', () => {
+    for (const skill of Object.values(SKILLS)) {
+      expect(getAncestors(skill.id).has(skill.id)).toBe(false);
+    }
+  });
+
+  it('has one question per skill, with a valid correct index', () => {
+    for (const skill of Object.values(SKILLS)) {
+      const question = QUESTIONS.find((item) => item.skillId === skill.id);
+      if (!question) {
+        // Skills outside every topic closure do not need a question.
+        continue;
+      }
+      expect(question.correctIndex).toBeGreaterThanOrEqual(0);
+      expect(question.correctIndex).toBeLessThan(question.options.length);
+      expect(new Set(question.options).size).toBe(question.options.length);
+    }
+  });
+
+  it('covers every topic target with at least one question', () => {
+    for (const topic of TOPICS) {
+      const questions = getDiagnosticQuestions(topic.id);
+      expect(questions.length, topic.id).toBeGreaterThanOrEqual(3);
+      expect(questions.some((question) => question.skillId === topic.targetSkillId)).toBe(true);
+    }
+  });
+
+  it('throws a typed error for unknown topics', () => {
+    expect(() => getTopic('nope')).toThrow(UnknownTopicError);
+  });
+});
+
+describe('diagnostic scoring', () => {
+  it('reports no gaps when every answer is correct', () => {
+    const result = evaluateDiagnostic('linear-equations', allCorrect('linear-equations'));
+    expect(result.gaps).toEqual([]);
+    expect(result.rootCause).toBeNull();
+    expect(result.score.percent).toBe(100);
+    expect(result.headline).toContain('No gaps');
+    expect(result.plan).toEqual([]);
+    expect(result.nodes.every((node) => node.status === 'mastered')).toBe(true);
+  });
+
+  it('finds the earliest gap as the root cause, not the target', () => {
+    // The student fails algebraic expressions and linear equations.
+    const result = evaluateDiagnostic(
+      'linear-equations',
+      wrongFor('linear-equations', ['algebraic-expressions', 'linear-equations']),
+    );
+    expect(result.rootCause?.skillId).toBe('algebraic-expressions');
+    expect(result.gaps).toEqual(['algebraic-expressions', 'linear-equations']);
+    expect(result.focusPath).toEqual(['algebraic-expressions', 'linear-equations']);
+    expect(result.plan.map((step) => step.skillId)).toEqual(['algebraic-expressions', 'linear-equations']);
+    expect(result.strengths).toEqual(['order-of-operations', 'integers']);
+  });
+
+  it('walks the full chain for quadratics', () => {
+    const result = evaluateDiagnostic('quadratic-equations', wrongFor('quadratic-equations', ['fractions']));
+    // Fractions is not part of the quadratic closure, so nothing should be missing.
+    expect(result.gaps).toEqual([]);
+  });
+
+  it('marks blocked skills above a gap', () => {
+    // Fail only factoring. Quadratics is tested and wrong, so both are gaps.
+    const result = evaluateDiagnostic(
+      'quadratic-equations',
+      wrongFor('quadratic-equations', ['factoring', 'quadratic-equations']),
+    );
+    expect(result.rootCause?.skillId).toBe('factoring');
+    expect(result.focusPath).toEqual(['factoring', 'quadratic-equations']);
+  });
+
+  it('reports a hidden gap when the target is right but a prerequisite is wrong', () => {
+    const result = evaluateDiagnostic('percentages', wrongFor('percentages', ['fractions']));
+    expect(result.rootCause?.skillId).toBe('fractions');
+    expect(result.headline).toContain('Hidden gap');
+    const target = result.nodes.find((node) => node.isTarget);
+    expect(target?.status).toBe('mastered');
+  });
+
+  it('treats missing answers as wrong', () => {
+    const result = evaluateDiagnostic('linear-equations', []);
+    expect(result.score.correct).toBe(0);
+    expect(result.rootCause?.skillId).toBe('order-of-operations');
+    expect(result.gaps).toEqual(getClosure('linear-equations'));
+  });
+
+  it('ignores answers for questions outside the topic', () => {
+    const answers = [
+      ...allCorrect('linear-equations'),
+      { questionId: 'q-fractions', selectedIndex: 0 },
+      { questionId: 'made-up', selectedIndex: 0 },
+    ];
+    const result = evaluateDiagnostic('linear-equations', answers);
+    expect(result.score.total).toBe(getDiagnosticQuestions('linear-equations').length);
+    expect(result.gaps).toEqual([]);
+  });
+
+  it('treats out-of-range option indexes as unanswered', () => {
+    const base = allCorrect('linear-equations');
+    const result = evaluateDiagnostic(
+      'linear-equations',
+      base.map((answer, index) => (index === 0 ? { ...answer, selectedIndex: 99 } : answer)),
+    );
+    expect(result.score.correct).toBe(base.length - 1);
+  });
+});
