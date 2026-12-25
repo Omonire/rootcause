@@ -9,7 +9,7 @@ import { getDiagnosticQuestions } from '../shared/engine';
 
 type Phase = 'pick' | 'loading' | 'quiz' | 'analyzing' | 'error';
 
-const ANALYZE_STEPS = ['Reading your answers', 'Tracing prerequisites', 'Choosing the root cause'];
+const ANALYZE_STEPS = ['Reading your answers', 'Checking skills', 'Finding the first missing skill'];
 
 /** Wait at least this long so the analysis screen feels deliberate, not fake-fast. */
 const MIN_ANALYZE_MS = 1200;
@@ -138,11 +138,11 @@ export function Diagnostic() {
               <div className="page-head">
                 <p className="section-kicker">Step 1 · Pick a topic</p>
                 <h1 className="page-title">
-                  Where does it stop <em>making sense?</em>
+                  Which topic feels <em>hard?</em>
                 </h1>
                 <p className="page-sub">
-                  Pick the topic that feels hard. Rootcause checks that topic and every skill it
-                  depends on, then finds the earliest gap in the chain.
+                  Pick the topic that feels hard. Rootcause checks that topic and every simpler skill
+                  it needs, then finds the first missing skill.
                 </p>
               </div>
 
@@ -189,7 +189,7 @@ export function Diagnostic() {
                   <div className="shimmer shimmer-option" key={item} />
                 ))}
               </div>
-              <p className="quiz-loading-note">Tracing prerequisites for {topic?.name ?? 'your topic'}…</p>
+              <p className="quiz-loading-note">Checking skills for {topic?.name ?? 'your topic'}…</p>
             </motion.div>
           )}
 
@@ -275,7 +275,7 @@ export function Diagnostic() {
                       disabled={selected === null}
                       onClick={() => void goNext()}
                     >
-                      {index + 1 === total ? 'Reveal my root cause' : 'Next question'}
+                      {index + 1 === total ? 'Show my result' : 'Next question'}
                       <span className="btn-arrow" aria-hidden="true">→</span>
                     </button>
                   </div>
@@ -324,7 +324,7 @@ export function Diagnostic() {
                 <span className="orbit-sat sat-1" />
                 <span className="orbit-sat sat-2" />
               </div>
-              <h2>Reading the chain</h2>
+              <h2>Checking your answers</h2>
               <ul className="analyze-steps">
                 {ANALYZE_STEPS.map((label, stepIndex) => (
                   <li key={label} className={stepIndex <= analyzeStep ? 'is-active' : ''}>

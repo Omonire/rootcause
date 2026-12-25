@@ -1,4 +1,4 @@
-import { useRef, type PointerEvent } from 'react';
+import { useRef, useState, type PointerEvent } from 'react';
 import { Link } from 'react-router-dom';
 import {
   motion,
@@ -21,6 +21,7 @@ interface StarNode {
   tone: 'amber' | 'coral' | 'mint' | 'violet' | 'plain';
 }
 
+// Nodes sit near the left and right edges so the headline stays clear.
 const STAR_NODES: StarNode[] = [
   { id: 'frac', label: 'Fractions', x: 7, y: 28, depth: 34, tone: 'mint' },
   { id: 'int', label: 'Integers', x: 11, y: 76, depth: 22, tone: 'plain' },
@@ -43,8 +44,8 @@ const STAR_LINKS: Array<[string, string]> = [
   ['fac', 'sys'],
 ];
 
-const HEADLINE_LINE_1 = ['Find', 'the', 'gap.'];
-const HEADLINE_LINE_2 = ['Unlock', 'the', 'topic.'];
+const HEADLINE_LINE_1 = ['Find', 'what', 'is', 'blocking', 'you.'];
+const HEADLINE_LINE_2 = ['Get', 'a', 'plan.'];
 
 function Star({
   node,
@@ -101,8 +102,10 @@ function Constellation({ px, py }: { px: MotionValue<number>; py: MotionValue<nu
   );
 }
 
+/** Landing page: hero, problem, method, steps, topics, and call to action. */
 export function Landing() {
   const heroRef = useRef<HTMLElement>(null);
+  const [showDemo, setShowDemo] = useState(false);
   const pointerX = useMotionValue(0);
   const pointerY = useMotionValue(0);
   const px = useSpring(pointerX, { stiffness: 60, damping: 18, mass: 0.6 });
@@ -148,7 +151,7 @@ export function Landing() {
             transition={{ delay: 0.1, duration: 0.7 }}
           >
             <span className="pulse-dot" />
-            Built for ConstructEd 2026 · Understand &amp; Diagnose
+            Free · No sign-up · About 2 minutes
           </motion.div>
 
           <h1 className="hero-title">
@@ -186,8 +189,8 @@ export function Landing() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.85, duration: 0.8 }}
           >
-            A wrong answer is a symptom, not the problem. Rootcause traces it back through the
-            prerequisite map and shows the one earlier skill that blocks the topic.
+            A bad grade shows what went wrong. It does not show why. Rootcause finds the one
+            earlier skill that is missing and blocks everything above it.
           </motion.p>
 
           <motion.div
@@ -203,6 +206,9 @@ export function Landing() {
             <a href="#how" className="btn btn-ghost btn-large">
               See how it works
             </a>
+            <button type="button" className="btn btn-ghost btn-large" onClick={() => setShowDemo(true)}>
+              Quick demo
+            </button>
           </motion.div>
 
           <motion.div
@@ -263,7 +269,7 @@ export function Landing() {
           <Reveal>
             <p className="section-kicker">The problem</p>
             <h2 className="section-title">
-              A score tells you <em>what</em> went wrong.
+              A grade tells you <em>what</em> went wrong.
               <br />
               It never tells you <em>why.</em>
             </h2>
@@ -272,8 +278,8 @@ export function Landing() {
             <Reveal className="problem-quote glass" delay={0.05}>
               <p className="quote-mark" aria-hidden="true">“</p>
               <blockquote>
-                When a student fails quadratics, the class moves on to the next chapter. Nobody
-                checks whether <span>factoring</span> or <span>negative numbers</span> broke first.
+                When a student fails a hard topic, the class moves on. Nobody checks whether an
+                earlier, simpler skill broke first.
               </blockquote>
               <p className="quote-foot">The reason a study plan starts in the wrong place</p>
             </Reveal>
@@ -281,18 +287,18 @@ export function Landing() {
               {[
                 {
                   n: '01',
-                  title: 'Right answer, wrong reason',
-                  body: 'Grades reward accuracy, so students memorise steps and skip the meaning underneath.',
+                  title: 'Memorising is not understanding',
+                  body: 'Students often memorise steps without knowing why. A small gap early on makes the whole topic fall apart.',
                 },
                 {
                   n: '02',
-                  title: 'Earlier gaps stay hidden',
-                  body: 'Prerequisites stack. One weak skill from last year quietly blocks three topics this year.',
+                  title: 'Old gaps stay hidden',
+                  body: 'Skills build on each other. One weak skill from last year can block three new topics this year.',
                 },
                 {
                   n: '03',
-                  title: 'Practice starts too late',
-                  body: 'Worksheets repeat the whole unit. The student needs the one earlier skill that stops the chain.',
+                  title: 'Practice starts in the wrong place',
+                  body: 'Worksheets repeat the whole chapter. The student needs the one earlier skill that fixes the chain.',
                 },
               ].map((point, index) => (
                 <Reveal key={point.n} className="problem-point glass" delay={0.08 * index}>
@@ -313,9 +319,9 @@ export function Landing() {
           <Reveal>
             <p className="section-kicker">How it works</p>
             <h2 className="section-title">
-              Three steps from a wrong answer
+              Three steps to find what is
               <br />
-              to the <em>root cause.</em>
+              <em>blocking you.</em>
             </h2>
           </Reveal>
           <div className="steps">
@@ -323,19 +329,19 @@ export function Landing() {
               {
                 step: '01',
                 title: 'Pick a topic that feels hard',
-                body: 'Choose from percentages to rational expressions. Rootcause loads the topic and every skill it depends on.',
+                body: 'Choose from percentages to algebra. Rootcause checks that topic and every simpler skill it needs.',
                 tag: 'Topic',
               },
               {
                 step: '02',
-                title: 'Answer a short diagnostic',
-                body: `About ${QUESTIONS.length <= 14 ? '4 to 9' : '6 to 10'} questions, one per skill in the chain. Answers are scored on the server, so correct answers never reach the browser.`,
+                title: 'Answer a short quiz',
+                body: `About ${QUESTIONS.length <= 14 ? '4 to 9' : '6 to 10'} questions, one per skill. Your answers are checked privately so you cannot see the answers while taking it.`,
                 tag: 'Diagnose',
               },
               {
                 step: '03',
-                title: 'Get the root cause and a plan',
-                body: 'See your skill map, the earliest gap that blocks the topic, and an ordered plan that starts exactly there.',
+                title: 'Get your first missing skill and a plan',
+                body: 'See your skill map, the earliest gap that blocks the topic, and a step-by-step plan that starts there.',
                 tag: 'Unlock',
               },
             ].map((item, index) => (
@@ -358,17 +364,17 @@ export function Landing() {
           <Reveal>
             <p className="section-kicker">Inside the method</p>
             <h2 className="section-title">
-              Built like a product,
+              Built to be used,
               <br />
-              not a <em>demo.</em>
+              not just <em>shown.</em>
             </h2>
           </Reveal>
           <div className="bento">
             <Reveal className="bento-card bento-map glass" delay={0.02}>
-              <h3>A real prerequisite graph</h3>
+              <h3>A real skill map</h3>
               <p>
-                {skillCount} skills across grades 4 to 9, connected by what each skill needs first.
-                The map shows mastered skills, gaps, and blocked skills at a glance.
+                {skillCount} skills across grades 4 to 9, connected by what each one needs first.
+                The map shows what you know, what is missing, and what is blocked.
               </p>
               <div className="mini-map" aria-hidden="true">
                 {[
@@ -385,10 +391,10 @@ export function Landing() {
             </Reveal>
 
             <Reveal className="bento-card glass" delay={0.06}>
-              <h3>Root-cause tracing</h3>
+              <h3>Finding the first missing skill</h3>
               <p>
-                The engine finds every gap, then walks the chain to pick the earliest one. The plan
-                follows prerequisite order, so each fix unlocks the next step.
+                The app finds every gap, then picks the earliest one. The plan follows the order of
+                skills, so each fix unlocks the next step.
               </p>
               <div className="bento-badge">Pure TypeScript · tested</div>
             </Reveal>
@@ -396,8 +402,8 @@ export function Landing() {
             <Reveal className="bento-card glass" delay={0.1}>
               <h3>Hints, with or without AI</h3>
               <p>
-                Curated hints work out of the box. Add a provider key and the hint layer can
-                rewrite each hint in a warmer voice, with automatic fallback.
+                Built-in hints work right away. Add an AI key and the hints get rewritten in a
+                friendlier voice, with automatic fallback.
               </p>
               <div className="bento-badge">AI is optional</div>
             </Reveal>
@@ -405,19 +411,18 @@ export function Landing() {
             <Reveal className="bento-card glass" delay={0.14}>
               <h3>Shareable results</h3>
               <p>
-                Results save to Neon Postgres. Send the link to a teacher, a tutor, or your future
-                self. Only the topic, scores, and plan are stored.
+                Results are saved online. Send the link to a teacher, a tutor, or yourself. Only
+                the topic, scores, and plan are stored.
               </p>
               <div className="bento-badge badge-mint">Neon-backed</div>
             </Reveal>
 
             <Reveal className="bento-card bento-wide glass" delay={0.18}>
               <div>
-                <h3>Secure by default</h3>
+                <h3>Safe by default</h3>
                 <p>
-                  Rate limits, strict security headers, strict input checks, a JSON body size cap,
-                  and error messages that never leak stack traces. Answers are scored on the
-                  server, not in the browser.
+                  Rate limits, strict security headers, and input checks. Answers are checked on
+                  the server, not in the browser. Error messages never show private details.
                 </p>
               </div>
               <div className="shield" aria-hidden="true">
@@ -436,7 +441,7 @@ export function Landing() {
           <Reveal>
             <p className="section-kicker">Topics</p>
             <h2 className="section-title">
-              Start where it <em>hurts.</em>
+              Start where it <em>feels hard.</em>
             </h2>
           </Reveal>
           <div className="topic-list">
@@ -469,10 +474,10 @@ export function Landing() {
               Stop guessing where <em>to start.</em>
             </h2>
             <p className="cta-sub">
-              One short diagnostic. One clear root cause. One plan in the right order.
+              One short quiz. One clear first missing skill. One plan in the right order.
             </p>
             <Link to="/diagnostic" className="btn btn-primary btn-large">
-              Find your gap
+              Find my gap
               <span className="btn-arrow" aria-hidden="true">→</span>
             </Link>
           </Reveal>
@@ -480,6 +485,46 @@ export function Landing() {
       </section>
 
       <Footer />
+
+      {showDemo && (
+        <div className="demo-overlay" role="dialog" aria-modal="true" aria-labelledby="demo-title" onClick={() => setShowDemo(false)}>
+          <div className="demo-card glass" onClick={(e) => e.stopPropagation()}>
+            <button type="button" className="demo-close" onClick={() => setShowDemo(false)} aria-label="Close demo">✕</button>
+            <p className="section-kicker">Quick demo</p>
+            <h2 id="demo-title" className="demo-title">How Rootcause finds your first missing skill</h2>
+            <div className="demo-steps">
+              <div className="demo-step">
+                <span className="demo-num">1</span>
+                <p>You pick a hard topic, like quadratics.</p>
+              </div>
+              <div className="demo-step">
+                <span className="demo-num">2</span>
+                <p>You answer 5 to 9 short questions.</p>
+              </div>
+              <div className="demo-step">
+                <span className="demo-num">3</span>
+                <p>Rootcause finds the first missing skill that blocks the topic.</p>
+              </div>
+              <div className="demo-step">
+                <span className="demo-num">4</span>
+                <p>You get a step-by-step plan that starts there.</p>
+              </div>
+            </div>
+            <p className="demo-example">
+              <strong>Example:</strong> You miss quadratics. Rootcause finds you also miss factoring.
+              So the plan starts with factoring, not quadratics.
+            </p>
+            <div className="demo-actions">
+              <Link to="/diagnostic" className="btn btn-primary" onClick={() => setShowDemo(false)}>
+                Try it now <span className="btn-arrow" aria-hidden="true">→</span>
+              </Link>
+              <button type="button" className="btn btn-ghost" onClick={() => setShowDemo(false)}>
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

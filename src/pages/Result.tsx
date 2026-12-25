@@ -14,6 +14,7 @@ interface ResultState {
 
 type HintState = { status: 'loading' } | { status: 'done'; text: string; source: 'curated' | 'ai' } | { status: 'error'; message: string };
 
+/** Animated score ring for the result header. */
 function ScoreRing({ percent }: { percent: number }) {
   const radius = 46;
   const circumference = 2 * Math.PI * radius;
@@ -48,6 +49,7 @@ function isResult(value: unknown): value is ResultState {
   return Boolean(result && typeof result === 'object' && typeof result.headline === 'string' && Array.isArray(result.nodes));
 }
 
+/** Result page: root cause, skill map, study plan, question review, and hints. */
 export function Result() {
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
@@ -228,7 +230,7 @@ export function Result() {
         {result.rootCause ? (
           <Reveal className="rootcause-card">
             <div className="rootcause-badge">
-              <span className="pulse-dot coral" /> Root cause
+              <span className="pulse-dot coral" /> First missing skill
             </div>
             <h2>{result.rootCause.name}</h2>
             <p className="rootcause-desc">{result.rootCause.explanation}</p>
@@ -248,7 +250,7 @@ export function Result() {
         ) : (
           <Reveal className="rootcause-card rootcause-clear">
             <div className="rootcause-badge">
-              <span className="pulse-dot mint" /> No blocking gap
+              <span className="pulse-dot mint" /> No missing skill found
             </div>
             <h2>{result.topicName} is ready to build on</h2>
             <p className="rootcause-desc">
@@ -261,10 +263,10 @@ export function Result() {
         <section className="result-section" aria-labelledby="map-heading">
           <Reveal>
             <p className="section-kicker">Your skill map</p>
-            <h2 id="map-heading" className="result-h2">See the whole chain</h2>
+            <h2 id="map-heading" className="result-h2">See the whole skill map</h2>
             <p className="result-lead">
-              Each column is a grade. Lines show what depends on what. The glowing path is the
-              shortest route from your root cause to {result.topicName}.
+              Each column is a grade level. Lines show what depends on what. The glowing path is
+              the shortest route from your first missing skill to {result.topicName}.
             </p>
           </Reveal>
           <Reveal className="map-card glass" delay={0.05}>
@@ -298,7 +300,7 @@ export function Result() {
           <section className="result-section" aria-labelledby="plan-heading">
             <Reveal>
               <p className="section-kicker">Your study plan</p>
-              <h2 id="plan-heading" className="result-h2">Fix it in order</h2>
+              <h2 id="plan-heading" className="result-h2">Your study plan</h2>
               <p className="result-lead">
                 Start with step 1. Each skill unlocks the next one, so do not skip ahead.
               </p>
@@ -332,7 +334,7 @@ export function Result() {
         <section className="result-section" aria-labelledby="review-heading">
           <Reveal>
             <p className="section-kicker">Question review</p>
-            <h2 id="review-heading" className="result-h2">What each answer showed</h2>
+            <h2 id="review-heading" className="result-h2">Check your answers</h2>
           </Reveal>
           <div className="review-list">
             {result.review.map((item, index) => (
