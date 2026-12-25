@@ -1,2 +1,241 @@
-# rootcause
-Rootcause: find the missing earlier skill that blocks a student's topic. ConstructEd 2026 submission (React + Express on Vercel, Neon Postgres).
+# Rootcause
+
+**Find the gap. Unlock the topic.**
+
+Rootcause is a learning diagnostic. A student picks a topic that feels hard, answers a short quiz,
+and gets back the **root cause**: the earliest skill in the prerequisite chain that is missing and
+blocks everything above it. The result includes a skill map, an ordered study plan, and a question
+review.
+
+Built for **ConstructEd 2026** (LeapOn) — thematic track *Understand and Diagnose*, submission
+track *App / Software Development*.
+
+- Live app: `https://rootcause.vercel.app` (set after the first deploy)
+- Repository: `https://github.com/Omonire/rootcause`
+- License: MIT
+
+---
+
+## The problem
+
+Grades tell a student *what* went wrong. They do not tell *why*. When a student misses a question on
+quadratic equations, the real gap is often factoring, polynomials, or even order of operations from
+years earlier. Standard practice sets repeat the whole unit, so the student keeps practising the
+wrong thing and loses confidence.
+
+Rootcause treats a wrong answer as a symptom. It traces the dependency chain, names the earliest
+gap, and gives a plan that starts there.
+
+## What it does
+
+1. **Pick a topic** — percentages, linear equations, systems, quadratic equations, or rational
+   expressions.
+2. **Answer a diagnostic** — one question per skill in the topic's prerequisite closure (4 to 9
+   questions). Answers are scored on the server; correct answers are never sent to the browser.
+3. **Get the root cause** — a colour-coded prerequisite map, the focus path from the earliest gap
+   to the target topic, an ordered study plan, and a review of every question.
+4. **Ask for a hint** — curated hints work out of the box. If an AI provider key is set, the hint
+   layer can rewrite them in a warmer voice, with automatic fallback.
+5. **Share the result** — a short link (`/r/:id`) stores the result in Neon Postgres so a teacher or
+   tutor can open the same map and plan.
+
+## How the diagnosis works
+
+The engine is pure TypeScript in [`src/shared/engine.ts`](src/shared/engine.ts). It has no I/O, so
+it runs on the server, in tests, and in the browser.
+
+- **Skill graph** — 14 skills for grades 4–9 with directed prerequisite edges
+  ([`src/shared/content.ts`](src/shared/content.ts)).
+- **Closure** — every transitive prerequisite of the target skill, plus the target itself.
+- **Scoring** — a skill is `mastered` only when every tested question for it is correct; otherwise
+  it is a `gap`. Untested skills above a gap are `blocked`, the rest are `unseen`.
+- **Root cause** — the gap with no gap among its own prerequisites. Ties go to the earlier grade.
+  If the student gets the target question right but misses an earlier skill, the result calls out a
+  **hidden gap**.
+- **Focus path** — shortest chain of "is a prerequisite of" edges from the root cause to the target.
+- **Plan** — all gaps, sorted by prerequisite order, each with a curated tip and a reason.
+
+Worked example: a student misses *algebraic expressions* and *linear equations*. Both are gaps, but
+the root cause is *algebraic expressions* because nothing below it is missing. The plan starts
+there.
+
+## Architecture
+
+```
+Browser (React + Vite SPA)
+   │  same-origin fetch  /api/*
+   ▼
+Vercel (static files + one serverless function)
+   ├── /api/*  → Express app (api/index.ts → server/app.ts)
+   │                 ├── validation (Zod)
+   │                 ├── rate limits + Helmet
+   │                 ├── diagnostic engine (src/shared/engine.ts)
+   │                 ├── hint layer (curated, optional AI)
+   │                 └── result store (Neon Postgres or in-memory)
+   └── /*      → dist/index.html (SPA fallback)
+```
+
+| Layer | Choice | Why |
+| --- | --- | --- |
+| Client | React 19, Vite 8, TypeScript, React Router, Motion | Fast static build on Vercel, small runtime |
+| API | Express 5 on Vercel serverless functions | One origin, no separate server to host |
+| Validation | Zod 4 | Strict input checks on every write route |
+| Database | Neon Postgres (`@neondatabase/serverless`) | HTTP driver fits serverless; table created on first use |
+| Hints | Curated text; optional OpenAI or Gemini | App works fully with no AI key |
+| Tests | Vitest | Fast unit tests for the engine and content graph |
+| CI/CD | GitHub Actions + Vercel | Lint, typecheck, tests, build, audit, deploy |
+
+Full details are in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+
+## Security
+
+- **Strict headers** through Helmet: CSP (self only, allow-listed Google Fonts), `nosniff`,
+  `frameAncestors: none`, referrer policy, permissions policy. `vercel.json` also sets headers on
+  static files.
+- **Rate limits** per IP: 120 requests/min for `/api`, 30 requests/min for write routes
+  (`start`, `evaluate`, `hints`).
+- **Input validation** with Zod on every body, plus an allow-list check that each answer belongs to
+  the topic. Unknown question ids and duplicate answers are dropped.
+- **Answer hiding**: the start endpoint sends questions and options only. Correct indexes,
+  explanations, and skill labels stay on the server.
+- **Body size cap** of 32 KB, `x-powered-by` disabled, 8-second timeout on AI provider calls.
+- **UUID check** before any database query on the results route.
+- **Safe errors**: the client gets a short message and code. Details go to server logs only.
+- **Dependency hygiene**: Vite 8.4.x and React Router 7.18.8 are current patched releases. See
+  [`docs/SECURITY.md`](docs/SECURITY.md) for the advisory review done during the build.
+- **No secrets in the client**. `DATABASE_URL` and AI keys are server-only environment variables.
+
+## AI use disclosure
+
+Hackathon rules allow AI tools and encourage disclosure.
+
+- **AI coding assistant**: an AI coding agent (Freebuff) helped scaffold the app, write tests, and
+  draft documentation under the author's direction and review.
+- **AI in the product**: the app does **not** need AI to run. Diagnosis is a deterministic graph
+  algorithm and explanations are curated. An optional hint layer can call OpenAI or Gemini when
+  `AI_PROVIDER` and `AI_API_KEY` are set; without them, curated hints are returned. No AI output
+  affects scoring.
+
+## Getting started
+
+Requirements: Node.js 22.12 or newer (tested on Node 24), npm 11.
+
+```bash
+npm install
+cp .env.example .env          # optional: add DATABASE_URL
+npm run dev                   # Vite on http://localhost:5173 (proxies /api to :3001)
+npm run dev:api               # Express API on http://localhost:3001 (second terminal)
+```
+
+Run the full app from one process, as it runs on Vercel:
+
+```bash
+npm run build
+npm start                     # http://localhost:3003 (static dist + /api)
+```
+
+### Environment variables
+
+| Name | Required | Purpose |
+| --- | --- | --- |
+| `DATABASE_URL` | No | Neon Postgres connection string (pooled). Without it, results live in memory and share links stop working after a restart. |
+| `PORT` | No | Local server port for `npm start`. Default `3003`. |
+| `AI_PROVIDER` | No | `openai` or `gemini`. Both this and `AI_API_KEY` are needed to turn AI hints on. |
+| `AI_API_KEY` | No | Provider API key. Server-only. |
+| `AI_MODEL` | No | Overrides the default model (`gpt-4o-mini` or `gemini-2.0-flash`). |
+
+Vercel deploy secrets (GitHub Actions, not app runtime): `VERCEL_TOKEN`, `VERCEL_ORG_ID`,
+`VERCEL_PROJECT_ID`.
+
+### Database schema
+
+[`db/schema.sql`](db/schema.sql) holds the single table:
+
+```sql
+CREATE TABLE IF NOT EXISTS diagnostic_results (
+  id UUID PRIMARY KEY,
+  topic_id TEXT NOT NULL,
+  result JSONB NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+```
+
+The API creates it on first use. Run the file manually in the Neon SQL editor if you prefer.
+
+## Scripts
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Vite dev server with `/api` proxy |
+| `npm run dev:api` | Local Express API with watch mode |
+| `npm run build` | Typecheck, then build `dist/` |
+| `npm start` | Serve `dist/` and `/api` from Express |
+| `npm run typecheck` | `tsc` for client and server configs |
+| `npm run lint` | ESLint over the repo |
+| `npm test` | Vitest unit tests |
+| `npm run audit` | `npm audit --audit-level=high` |
+
+## API
+
+| Method | Path | Body | Response |
+| --- | --- | --- | --- |
+| `GET` | `/api/health` | — | `{ ok, storage, ai }` |
+| `GET` | `/api/topics` | — | `{ topics: [...] }` |
+| `POST` | `/api/diagnostics/start` | `{ topicId }` | `{ topicId, topicName, questions: [{ id, prompt, options }] }` |
+| `POST` | `/api/diagnostics/evaluate` | `{ topicId, answers: [{ questionId, selectedIndex }] }` | `{ result, shareId }` |
+| `GET` | `/api/results/:id` | — | `{ result, createdAt }` |
+| `POST` | `/api/hints` | `{ topicId, skillId }` | `{ text, source: 'curated' \| 'ai' }` |
+
+Errors always use `{ "error": { "code", "message" } }`.
+
+## Deploying to Vercel
+
+1. Create a Neon project and copy the pooled connection string.
+2. Import this repository in Vercel. The framework preset is Vite; `vercel.json` sets the build
+   command, output directory, rewrites, and headers.
+3. Add `DATABASE_URL` in the Vercel project's Environment Variables (Production and Preview).
+   Optionally add `AI_PROVIDER`, `AI_API_KEY`, `AI_MODEL`.
+4. Deploy. Pushes to `main` deploy through the Vercel Git integration, or through
+   `.github/workflows/deploy.yml` when the three `VERCEL_*` secrets exist.
+5. Check `https://<your-domain>/api/health`: it should report `"storage": "neon"`.
+
+## Project layout
+
+```
+api/index.ts               Vercel serverless entry (re-exports the Express app)
+server/app.ts              Express routes, security middleware, error handler
+server/store.ts            Neon store with bounded in-memory fallback
+server/ai.ts               Optional OpenAI / Gemini hint adapters with fallback
+server/dev.ts              Local server: API + built client
+src/shared/content.ts      Skill graph, topics, question bank, curated tips
+src/shared/engine.ts       Pure diagnostic engine + tests' unit under test
+src/pages/                 Landing, Diagnostic, Result
+src/components/            Nav, SkillMap, Logo, Reveal, Footer
+src/lib/api.ts             Typed API client
+src/styles/global.css      Design system and all styling
+tests/engine.test.ts       Engine and content tests
+db/schema.sql              Neon schema
+docs/                      Architecture, security review, AI disclosure
+.github/                   CI, deploy workflow, CodeQL, Dependabot
+```
+
+## How it maps to the judging criteria
+
+| Criterion | How Rootcause answers it |
+| --- | --- |
+| Clarity and significance of the problem — 30% | One clear problem: scores hide earlier gaps. The landing page states it, and the result names one root cause. |
+| Creativity and originality — 25% | Root-cause tracing over a prerequisite graph, hidden-gap detection, and a focus path instead of a generic quiz score. |
+| Quality of solution or prototype — 25% | Deployed, typed, tested, documented, secured. Full flow from topic picker to shareable map. |
+| Depth of evaluation and planning — 20% | Deterministic engine with unit tests, an ordered study plan, question-by-question review, and an optional AI hint layer that degrades safely. |
+
+## Roadmap
+
+- More subjects (biology, chemistry, physics) and more skills per subject.
+- Teacher view: aggregate which root causes a class shares.
+- Adaptive retest after a student studies one step of the plan.
+- Stored practice history so a teacher can watch a gap close.
+- Accessibility pass with screen-reader testing on the skill map.
+
+## License
+
+MIT © Omonire Oghene-Ovie Great
