@@ -96,8 +96,14 @@ export function createApp(): express.Express {
 
   // ---- Routes ------------------------------------------------------------
 
-  app.get('/api/health', (_req: Request, res: Response) => {
-    res.json({ ok: true, storage: store.kind, ai: aiConfigured() });
+  app.get('/api/health', async (_req: Request, res: Response) => {
+    const database = await store.check();
+    res.status(database ? 200 : 503).json({
+      ok: database,
+      storage: store.kind,
+      database: database ? 'connected' : 'unavailable',
+      ai: aiConfigured(),
+    });
   });
 
   app.get('/api/topics', (_req: Request, res: Response) => {
