@@ -1,10 +1,10 @@
 /**
  * Vercel serverless entry point.
- * Import the Express app statically so Vercel bundles the TypeScript
- * dependency graph into the function instead of leaving a runtime .ts import.
+ * Keep this as a static TypeScript import with an explicit extension so the
+ * Vercel function bundler includes the complete Express application graph.
  */
 import type { Request, Response } from 'express';
-import app from '../server/app';
+import app from '../server/app.ts';
 
 export default function handler(req: Request, res: Response): void {
   app(req, res);
