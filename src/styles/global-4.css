@@ -1,0 +1,38 @@
+/* ---- Client-side motion (minimal) -------------------------------------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-line .word {
+    display: inline-block;
+    opacity: 0;
+    transform: translateY(120%);
+    animation: heroWord 0.9s var(--ease) forwards;
+  }
+  .hero-line .word:nth-child(1) { animation-delay: 0.1s; }
+  .hero-line .word:nth-child(2) { animation-delay: 0.22s; }
+  .hero-line .word:nth-child(3) { animation-delay: 0.34s; }
+  .hero-line .word:nth-child(4) { animation-delay: 0.46s; }
+  .hero-line .word:nth-child(5) { animation-delay: 0.58s; }
+  .hero-line .word:nth-child(6) { animation-delay: 0.7s; }
+  .hero-line .word:nth-child(7) { animation-delay: 0.82s; }
+  .hero-line .word:nth-child(8) { animation-delay: 0.94s; }
+}
+
+@keyframes heroWord {
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ---- Print ------------------------------------------------------------- */
+
+@media print {
+  .nav-wrap,
+  .scroll-cue,
+  .page-wipe,
+  .boot,
+  .welcome,
+  .analysis { display: none; }
+  body { background: #fff; color: #000; }
+  .glass,
+  .paper-card { background: #fff; color: #000; }
+}
+
+/* ---- End ---------------------------------------------------------------- */
