@@ -68,8 +68,8 @@ export function SkillMap({ nodes, focusPath }: SkillMapProps) {
       >
         <defs>
           <linearGradient id="focusEdge" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="#ff6b57" />
-            <stop offset="100%" stopColor="#ffb454" />
+            <stop offset="0%" stopColor="#d94841" />
+            <stop offset="100%" stopColor="#f4c430" />
           </linearGradient>
         </defs>
 
