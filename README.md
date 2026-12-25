@@ -122,7 +122,7 @@ Requirements: Node.js 22.12 or newer (tested on Node 24), npm 11.
 
 ```bash
 npm install
-cp .env.example .env          # optional: add DATABASE_URL
+cp .env.example .env          # add DATABASE_URL for persistent local testing
 npm run dev                   # Vite on http://localhost:5173 (proxies /api to :3001)
 npm run dev:api               # Express API on http://localhost:3001 (second terminal)
 ```
@@ -138,7 +138,7 @@ npm start                     # http://localhost:3003 (static dist + /api)
 
 | Name | Required | Purpose |
 | --- | --- | --- |
-| `DATABASE_URL` | No | Neon Postgres connection string (pooled). Without it, results live in memory and share links stop working after a restart. |
+| `DATABASE_URL` | **Yes in production** | Pooled Neon Postgres connection string. Required on Vercel so shareable results persist. Optional only for local development, where the in-memory adapter is used. |
 | `PORT` | No | Local server port for `npm start`. Default `3003`. |
 | `AI_PROVIDER` | No | `openai` or `gemini`. Both this and `AI_API_KEY` are needed to turn AI hints on. |
 | `AI_API_KEY` | No | Provider API key. Server-only. |
@@ -160,7 +160,7 @@ CREATE TABLE IF NOT EXISTS diagnostic_results (
 );
 ```
 
-The API creates it on first use. Run the file manually in the Neon SQL editor if you prefer.
+The API creates it on first use. The production API requires `DATABASE_URL`; without it, production startup fails instead of silently using temporary memory storage. Local development can still omit it and use the in-memory adapter.
 
 ## Scripts
 
