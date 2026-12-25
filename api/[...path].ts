@@ -1,3 +1,3 @@
-export default function handler(req, res) {
-  res.status(200).json({ ok: true, path: req.url, method: req.method });
-}
+import app from '../server/app.ts';
+
+export default app;
