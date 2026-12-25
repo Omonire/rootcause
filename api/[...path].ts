@@ -1,3 +1,6 @@
+import type { Request, Response } from 'express';
 import app from '../server/app.ts';
 
-export default app;
+export default function handler(req: Request, res: Response): void {
+  app(req, res);
+}
