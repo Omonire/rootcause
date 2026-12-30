@@ -230,7 +230,7 @@ export function Result() {
         {result.rootCause ? (
           <Reveal className="rootcause-card">
             <div className="rootcause-badge">
-              <span className="pulse-dot coral" /> First missing skill
+              <span className="pulse-dot coral" /> Possible first missing skill
             </div>
             <h2>{result.rootCause.name}</h2>
             <p className="rootcause-desc">{result.rootCause.explanation}</p>
