@@ -367,10 +367,10 @@ export function evaluateDiagnostic(
     };
     if (primaryRoot === topic.targetSkillId) {
       headline = `The gap is in ${topic.name} itself`;
-      summary = `Your earlier skills are solid. The missed steps are inside ${topic.name}, so the plan starts there.`;
+      summary = `Your earlier skills were answered correctly. ${rootSkill.name} is a candidate gap based on one question, so review it and retest before treating it as confirmed.`;
     } else if (targetMastered) {
       headline = `Hidden gap: ${rootSkill.name}`;
-      summary = `You solved the ${topic.name} question, but the diagnostic found an earlier gap in ${rootSkill.name}. Fix it now so later topics do not break.`;
+      summary = `You solved the ${topic.name} question, but one response suggests a possible earlier gap in ${rootSkill.name}. Review and retest it before drawing a firm conclusion.`;
     } else {
       headline = `The root cause is ${rootSkill.name}`;
       summary = `${topic.name} depends on ${rootSkill.name}. That earlier gap is the first thing to fix. Each step below unlocks the next.`;
