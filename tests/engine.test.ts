@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { QUESTIONS, SKILLS, TOPICS } from '../src/shared/content.ts';
+
+const numberSense = SKILLS['number-sense'];
+if (!numberSense) throw new Error('Test fixture number-sense is missing');
 import {
   GraphValidationError,
   UnknownTopicError,
@@ -166,7 +169,9 @@ describe('graph validation and ordering', () => {
     expect(first).toEqual(second);
     for (const skillId of first) {
       const position = first.indexOf(skillId);
-      for (const prereq of SKILLS[skillId].prerequisites) {
+      const skill = SKILLS[skillId];
+      if (!skill) throw new Error(`Validated skill is missing: ${skillId}`);
+      for (const prereq of skill.prerequisites) {
         expect(first.indexOf(prereq)).toBeLessThan(position);
       }
     }
@@ -174,26 +179,26 @@ describe('graph validation and ordering', () => {
 
   it('rejects missing prerequisite references', () => {
     const invalid = {
-      sample: { ...SKILLS['number-sense'], id: 'sample', prerequisites: ['missing'] },
+      sample: { ...numberSense, id: 'sample', prerequisites: ['missing'] },
     };
     expect(() => validateSkillGraph(invalid)).toThrow(GraphValidationError);
   });
 
   it('rejects self-references and duplicate prerequisite edges', () => {
     const self = {
-      sample: { ...SKILLS['number-sense'], id: 'sample', prerequisites: ['sample'] },
+      sample: { ...numberSense, id: 'sample', prerequisites: ['sample'] },
     };
     const duplicate = {
-      sample: { ...SKILLS['number-sense'], id: 'sample', prerequisites: ['number-sense', 'number-sense'] },
-      'number-sense': SKILLS['number-sense'],
+      sample: { ...numberSense, id: 'sample', prerequisites: ['number-sense', 'number-sense'] },
+      'number-sense': numberSense,
     };
     expect(() => validateSkillGraph(self)).toThrow(/Self prerequisite/);
     expect(() => validateSkillGraph(duplicate)).toThrow(/Duplicate prerequisite/);
   });
 
   it('detects circular dependencies without hanging', () => {
-    const a = { ...SKILLS['number-sense'], id: 'a', prerequisites: ['b'] };
-    const b = { ...SKILLS['number-sense'], id: 'b', prerequisites: ['a'] };
+    const a = { ...numberSense, id: 'a', prerequisites: ['b'] };
+    const b = { ...numberSense, id: 'b', prerequisites: ['a'] };
     expect(() => validateSkillGraph({ a, b })).toThrow(/Circular prerequisite/);
   });
 });
@@ -201,6 +206,7 @@ describe('graph validation and ordering', () => {
 describe('answer payload stability', () => {
   it('uses the first answer when duplicate question ids are supplied', () => {
     const question = getDiagnosticQuestions('linear-equations')[0];
+    if (!question) throw new Error('Expected a question for linear-equations');
     const result = evaluateDiagnostic('linear-equations', [
       { questionId: question.id, selectedIndex: question.correctIndex },
       { questionId: question.id, selectedIndex: (question.correctIndex + 1) % question.options.length },
