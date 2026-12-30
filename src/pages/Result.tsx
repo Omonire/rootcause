@@ -348,7 +348,7 @@ export function Result() {
           </Reveal>
           <div className="review-list">
             {result.review.map((item, index) => (
-              <Reveal key={item.questionId} className={`review-card glass ${item.correct ? 'is-correct' : 'is-wrong'}`} delay={index * 0.03}>
+              <Reveal key={item.questionId} className={`review-card glass ${item.correct ? 'is-correct' : item.selectedIndex === null ? 'is-unanswered' : 'is-wrong'}`} delay={index * 0.03}>
                 <div className="review-head">
                   <span className={`review-icon ${item.correct ? 'ok' : item.selectedIndex === null ? 'neutral' : 'bad'}`} aria-hidden="true">
                     {item.correct ? '✓' : item.selectedIndex === null ? '–' : '✕'}
