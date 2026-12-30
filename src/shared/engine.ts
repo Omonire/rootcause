@@ -113,16 +113,60 @@ export function getTopic(topicId: string): Topic {
  * @returns Set of ancestor skill identifiers.
  */
 export function getAncestors(skillId: string): Set<string> {
+  // Iterative traversal is cycle-safe: malformed content cannot recurse forever.
   const ancestors = new Set<string>();
-  const walk = (id: string): void => {
-    for (const prereq of getSkill(id).prerequisites) {
-      if (ancestors.has(prereq)) continue;
-      ancestors.add(prereq);
-      walk(prereq);
-    }
-  };
-  walk(skillId);
+  const pending = [...getSkill(skillId).prerequisites];
+  while (pending.length > 0) {
+    const id = pending.pop() as string;
+    if (ancestors.has(id)) continue;
+    ancestors.add(id);
+    pending.push(...getSkill(id).prerequisites);
+  }
+  ancestors.delete(skillId);
   return ancestors;
+}
+
+/** Raised when curriculum prerequisite data is malformed. */
+export class GraphValidationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'GraphValidationError';
+  }
+}
+
+/**
+ * Validate the complete prerequisite graph and return a stable topological order.
+ * Prerequisites always appear before dependants; ties are resolved by skill id.
+ */
+export function validateSkillGraph(skills: Record<string, Skill> = SKILLS): string[] {
+  const ids = Object.keys(skills).sort();
+  for (const id of ids) {
+    const skill = skills[id];
+    if (!skill || skill.id !== id) {
+      throw new GraphValidationError(`Skill key/id mismatch: ${id}`);
+    }
+    if (new Set(skill.prerequisites).size !== skill.prerequisites.length) {
+      throw new GraphValidationError(`Duplicate prerequisite on skill: ${id}`);
+    }
+    for (const prereq of skill.prerequisites) {
+      if (!skills[prereq]) throw new GraphValidationError(`Unknown prerequisite: ${id} -> ${prereq}`);
+      if (prereq === id) throw new GraphValidationError(`Self prerequisite: ${id}`);
+    }
+  }
+
+  const state = new Map<string, 0 | 1 | 2>();
+  const order: string[] = [];
+  const visit = (id: string): void => {
+    const current = state.get(id) ?? 0;
+    if (current === 1) throw new GraphValidationError(`Circular prerequisite dependency involving: ${id}`);
+    if (current === 2) return;
+    state.set(id, 1);
+    for (const prereq of [...skills[id].prerequisites].sort()) visit(prereq);
+    state.set(id, 2);
+    order.push(id);
+  };
+  for (const id of ids) visit(id);
+  return order;
 }
 
 /**
@@ -135,10 +179,8 @@ export function getAncestors(skillId: string): Set<string> {
 export function getClosure(topicId: string): string[] {
   const topic = getTopic(topicId);
   const ids = new Set<string>([topic.targetSkillId, ...getAncestors(topic.targetSkillId)]);
-  return [...ids].sort((a, b) => {
-    const diff = getSkill(a).grade - getSkill(b).grade;
-    return diff !== 0 ? diff : getSkill(a).name.localeCompare(getSkill(b).name);
-  });
+  // A topological order, rather than school-grade sorting, is the source of truth.
+  return validateSkillGraph().filter((id) => ids.has(id));
 }
 
 /**
@@ -203,7 +245,11 @@ export function evaluateDiagnostic(
   const closureSet = new Set(closure);
   const questions = getDiagnosticQuestions(topicId);
   const answerByQuestion = new Map<string, AnswerInput>();
-  for (const answer of answers) answerByQuestion.set(answer.questionId, answer);
+  // Keep the first submitted response for a question. Duplicate payload entries
+  // must not silently overwrite earlier evidence or make scoring order-dependent.
+  for (const answer of answers) {
+    if (!answerByQuestion.has(answer.questionId)) answerByQuestion.set(answer.questionId, answer);
+  }
 
   const review: ReviewedQuestion[] = questions.map((question) => {
     const skill = getSkill(question.skillId);
