@@ -63,7 +63,7 @@ export interface DiagnosticResult {
   score: { correct: number; total: number; percent: number };
   headline: string;
   summary: string;
-  rootCause: { skillId: string; name: string; explanation: string; why: string } | null;
+  rootCause: { skillId: string; name: string; explanation: string; why: string; confidence: 'provisional' } | null;
   focusPath: string[];
   nodes: ResultNode[];
   gaps: string[];
@@ -279,6 +279,8 @@ export function evaluateDiagnostic(
   const status = new Map<string, SkillStatus>();
   for (const skillId of closure) status.set(skillId, 'unseen');
   for (const item of review) {
+    // An unanswered item is missing evidence, not evidence of a skill gap.
+    if (item.selectedIndex === null) continue;
     if (!item.correct) status.set(item.skillId, 'gap');
     else if (status.get(item.skillId) !== 'gap') status.set(item.skillId, 'mastered');
   }
@@ -359,6 +361,9 @@ export function evaluateDiagnostic(
       name: rootSkill.name,
       explanation: rootSkill.description,
       why: rootSkill.why,
+      // The current content bank has one item per skill, so a wrong answer
+      // identifies a candidate to verify, not a confirmed misconception.
+      confidence: 'provisional',
     };
     if (primaryRoot === topic.targetSkillId) {
       headline = `The gap is in ${topic.name} itself`;
@@ -370,6 +375,9 @@ export function evaluateDiagnostic(
       headline = `The root cause is ${rootSkill.name}`;
       summary = `${topic.name} depends on ${rootSkill.name}. That earlier gap is the first thing to fix. Each step below unlocks the next.`;
     }
+  } else if (review.some((item) => item.selectedIndex === null)) {
+    headline = `More evidence needed for ${topic.name}`;
+    summary = `Some questions were not answered. No root cause has been inferred from missing responses; complete the diagnostic to get a more useful result.`;
   } else if (targetMastered) {
     headline = `No gaps found in ${topic.name}`;
     summary = `You answered every diagnostic question correctly. You are ready to move on to the next topic.`;
