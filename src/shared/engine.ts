@@ -140,8 +140,11 @@ export class GraphValidationError extends Error {
  */
 export function validateSkillGraph(skills: Record<string, Skill> = SKILLS): string[] {
   const compare = (a: string, b: string): number => {
-    const gradeDiff = skills[a].grade - skills[b].grade;
-    return gradeDiff !== 0 ? gradeDiff : skills[a].name.localeCompare(skills[b].name);
+    const left = skills[a];
+    const right = skills[b];
+    if (!left || !right) return a.localeCompare(b);
+    const gradeDiff = left.grade - right.grade;
+    return gradeDiff !== 0 ? gradeDiff : left.name.localeCompare(right.name);
   };
   const ids = Object.keys(skills).sort(compare);
   for (const id of ids) {
@@ -164,8 +167,10 @@ export function validateSkillGraph(skills: Record<string, Skill> = SKILLS): stri
     const current = state.get(id) ?? 0;
     if (current === 1) throw new GraphValidationError(`Circular prerequisite dependency involving: ${id}`);
     if (current === 2) return;
+    const skill = skills[id];
+    if (!skill) throw new GraphValidationError(`Unknown skill in traversal: ${id}`);
     state.set(id, 1);
-    for (const prereq of [...skills[id].prerequisites].sort(compare)) visit(prereq);
+    for (const prereq of [...skill.prerequisites].sort(compare)) visit(prereq);
     state.set(id, 2);
     order.push(id);
   };
