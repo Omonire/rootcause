@@ -137,7 +137,8 @@ describe('diagnostic scoring', () => {
     );
     expect(result.rootCause?.skillId).toBe('algebraic-expressions');
     expect(result.rootCause?.confidence).toBe('provisional');
-    expect(result.summary).toContain('one question');
+    // The user-facing summary describes the evidence as one response.
+    expect(result.summary).toContain('one response');
   });
 
   it('ignores answers for questions outside the topic', () => {
