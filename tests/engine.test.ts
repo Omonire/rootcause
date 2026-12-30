@@ -119,11 +119,23 @@ describe('diagnostic scoring', () => {
     expect(target?.status).toBe('mastered');
   });
 
-  it('treats missing answers as wrong', () => {
+  it('treats missing answers as insufficient evidence, not confirmed gaps', () => {
     const result = evaluateDiagnostic('linear-equations', []);
     expect(result.score.correct).toBe(0);
-    expect(result.rootCause?.skillId).toBe('order-of-operations');
-    expect(result.gaps).toEqual(getClosure('linear-equations'));
+    expect(result.rootCause).toBeNull();
+    expect(result.gaps).toEqual([]);
+    expect(result.nodes.every((node) => node.status === 'unseen')).toBe(true);
+    expect(result.headline).toContain('More evidence needed');
+  });
+
+  it('labels a single-question root cause as provisional', () => {
+    const result = evaluateDiagnostic(
+      'linear-equations',
+      wrongFor('linear-equations', ['algebraic-expressions']),
+    );
+    expect(result.rootCause?.skillId).toBe('algebraic-expressions');
+    expect(result.rootCause?.confidence).toBe('provisional');
+    expect(result.summary).toContain('one question');
   });
 
   it('ignores answers for questions outside the topic', () => {
