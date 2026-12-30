@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { QUESTIONS, SKILLS, TOPICS } from '../src/shared/content.ts';
-
-const numberSense = SKILLS['number-sense'];
-if (!numberSense) throw new Error('Test fixture number-sense is missing');
 import {
   GraphValidationError,
   UnknownTopicError,
@@ -12,6 +9,9 @@ import {
   getTopic,
   validateSkillGraph,
 } from '../src/shared/engine.ts';
+
+const numberSense = SKILLS['number-sense'];
+if (!numberSense) throw new Error('Test fixture number-sense is missing');
 
 /** Build answers where every question is correct. */
 function allCorrect(topicId: string) {
