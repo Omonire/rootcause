@@ -63,7 +63,7 @@ export interface DiagnosticResult {
   score: { correct: number; total: number; percent: number };
   headline: string;
   summary: string;
-  rootCause: { skillId: string; name: string; explanation: string; why: string } | null;
+  rootCause: { skillId: string; name: string; explanation: string; why: string; confidence: 'provisional' } | null;
   focusPath: string[];
   nodes: ResultNode[];
   gaps: string[];
@@ -113,16 +113,69 @@ export function getTopic(topicId: string): Topic {
  * @returns Set of ancestor skill identifiers.
  */
 export function getAncestors(skillId: string): Set<string> {
+  // Iterative traversal is cycle-safe: malformed content cannot recurse forever.
   const ancestors = new Set<string>();
-  const walk = (id: string): void => {
-    for (const prereq of getSkill(id).prerequisites) {
-      if (ancestors.has(prereq)) continue;
-      ancestors.add(prereq);
-      walk(prereq);
-    }
-  };
-  walk(skillId);
+  const pending = [...getSkill(skillId).prerequisites];
+  while (pending.length > 0) {
+    const id = pending.pop() as string;
+    if (ancestors.has(id)) continue;
+    ancestors.add(id);
+    pending.push(...getSkill(id).prerequisites);
+  }
+  ancestors.delete(skillId);
   return ancestors;
+}
+
+/** Raised when curriculum prerequisite data is malformed. */
+export class GraphValidationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'GraphValidationError';
+  }
+}
+
+/**
+ * Validate the complete prerequisite graph and return a stable topological order.
+ * Prerequisites always appear before dependants; ties are resolved by skill id.
+ */
+export function validateSkillGraph(skills: Record<string, Skill> = SKILLS): string[] {
+  const compare = (a: string, b: string): number => {
+    const left = skills[a];
+    const right = skills[b];
+    if (!left || !right) return a.localeCompare(b);
+    const gradeDiff = left.grade - right.grade;
+    return gradeDiff !== 0 ? gradeDiff : left.name.localeCompare(right.name);
+  };
+  const ids = Object.keys(skills).sort(compare);
+  for (const id of ids) {
+    const skill = skills[id];
+    if (!skill || skill.id !== id) {
+      throw new GraphValidationError(`Skill key/id mismatch: ${id}`);
+    }
+    if (new Set(skill.prerequisites).size !== skill.prerequisites.length) {
+      throw new GraphValidationError(`Duplicate prerequisite on skill: ${id}`);
+    }
+    for (const prereq of skill.prerequisites) {
+      if (!skills[prereq]) throw new GraphValidationError(`Unknown prerequisite: ${id} -> ${prereq}`);
+      if (prereq === id) throw new GraphValidationError(`Self prerequisite: ${id}`);
+    }
+  }
+
+  const state = new Map<string, 0 | 1 | 2>();
+  const order: string[] = [];
+  const visit = (id: string): void => {
+    const current = state.get(id) ?? 0;
+    if (current === 1) throw new GraphValidationError(`Circular prerequisite dependency involving: ${id}`);
+    if (current === 2) return;
+    const skill = skills[id];
+    if (!skill) throw new GraphValidationError(`Unknown skill in traversal: ${id}`);
+    state.set(id, 1);
+    for (const prereq of [...skill.prerequisites].sort(compare)) visit(prereq);
+    state.set(id, 2);
+    order.push(id);
+  };
+  for (const id of ids) visit(id);
+  return order;
 }
 
 /**
@@ -135,10 +188,8 @@ export function getAncestors(skillId: string): Set<string> {
 export function getClosure(topicId: string): string[] {
   const topic = getTopic(topicId);
   const ids = new Set<string>([topic.targetSkillId, ...getAncestors(topic.targetSkillId)]);
-  return [...ids].sort((a, b) => {
-    const diff = getSkill(a).grade - getSkill(b).grade;
-    return diff !== 0 ? diff : getSkill(a).name.localeCompare(getSkill(b).name);
-  });
+  // A topological order, rather than school-grade sorting, is the source of truth.
+  return validateSkillGraph().filter((id) => ids.has(id));
 }
 
 /**
@@ -203,7 +254,11 @@ export function evaluateDiagnostic(
   const closureSet = new Set(closure);
   const questions = getDiagnosticQuestions(topicId);
   const answerByQuestion = new Map<string, AnswerInput>();
-  for (const answer of answers) answerByQuestion.set(answer.questionId, answer);
+  // Keep the first submitted response for a question. Duplicate payload entries
+  // must not silently overwrite earlier evidence or make scoring order-dependent.
+  for (const answer of answers) {
+    if (!answerByQuestion.has(answer.questionId)) answerByQuestion.set(answer.questionId, answer);
+  }
 
   const review: ReviewedQuestion[] = questions.map((question) => {
     const skill = getSkill(question.skillId);
@@ -229,6 +284,8 @@ export function evaluateDiagnostic(
   const status = new Map<string, SkillStatus>();
   for (const skillId of closure) status.set(skillId, 'unseen');
   for (const item of review) {
+    // An unanswered item is missing evidence, not evidence of a skill gap.
+    if (item.selectedIndex === null) continue;
     if (!item.correct) status.set(item.skillId, 'gap');
     else if (status.get(item.skillId) !== 'gap') status.set(item.skillId, 'mastered');
   }
@@ -309,17 +366,23 @@ export function evaluateDiagnostic(
       name: rootSkill.name,
       explanation: rootSkill.description,
       why: rootSkill.why,
+      // The current content bank has one item per skill, so a wrong answer
+      // identifies a candidate to verify, not a confirmed misconception.
+      confidence: 'provisional',
     };
     if (primaryRoot === topic.targetSkillId) {
       headline = `The gap is in ${topic.name} itself`;
-      summary = `Your earlier skills are solid. The missed steps are inside ${topic.name}, so the plan starts there.`;
+      summary = `Your earlier skills were answered correctly. ${rootSkill.name} is a candidate gap based on one question, so review it and retest before treating it as confirmed.`;
     } else if (targetMastered) {
       headline = `Hidden gap: ${rootSkill.name}`;
-      summary = `You solved the ${topic.name} question, but the diagnostic found an earlier gap in ${rootSkill.name}. Fix it now so later topics do not break.`;
+      summary = `You solved the ${topic.name} question, but one response suggests a possible earlier gap in ${rootSkill.name}. Review and retest it before drawing a firm conclusion.`;
     } else {
       headline = `The root cause is ${rootSkill.name}`;
       summary = `${topic.name} depends on ${rootSkill.name}. That earlier gap is the first thing to fix. Each step below unlocks the next.`;
     }
+  } else if (review.some((item) => item.selectedIndex === null)) {
+    headline = `More evidence needed for ${topic.name}`;
+    summary = `Some questions were not answered. No root cause has been inferred from missing responses; complete the diagnostic to get a more useful result.`;
   } else if (targetMastered) {
     headline = `No gaps found in ${topic.name}`;
     summary = `You answered every diagnostic question correctly. You are ready to move on to the next topic.`;

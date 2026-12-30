@@ -46,14 +46,18 @@ it runs on the server, in tests, and in the browser.
 
 - **Skill graph** — 14 skills for grades 4–9 with directed prerequisite edges
   ([`src/shared/content.ts`](src/shared/content.ts)).
-- **Closure** — every transitive prerequisite of the target skill, plus the target itself.
-- **Scoring** — a skill is `mastered` only when every tested question for it is correct; otherwise
-  it is a `gap`. Untested skills above a gap are `blocked`, the rest are `unseen`.
-- **Root cause** — the gap with no gap among its own prerequisites. Ties go to the earlier grade.
-  If the student gets the target question right but misses an earlier skill, the result calls out a
-  **hidden gap**.
-- **Focus path** — shortest chain of "is a prerequisite of" edges from the root cause to the target.
-- **Plan** — all gaps, sorted by prerequisite order, each with a curated tip and a reason.
+- **Graph validation** — prerequisite references, duplicate edges, self-dependencies, and cycles
+  are checked before a closure is used. Invalid graphs fail explicitly instead of recursing forever.
+- **Closure and order** — the target plus every transitive prerequisite, returned in deterministic
+  prerequisite-first topological order. Grade and skill name break ties without overriding dependencies.
+- **Scoring** — correct responses mark skills mastered; incorrect responses mark candidate gaps;
+  unanswered responses remain unseen and are not treated as proof of a misconception.
+- **Candidate root cause** — the earliest candidate gap without an earlier candidate gap among its
+  prerequisites. The current curriculum has one question per skill, so this is explicitly provisional
+  and must be reviewed and retested before it is treated as a confirmed learning diagnosis.
+- **Focus path** — deterministic shortest chain of "is a prerequisite of" edges from the candidate
+  root to the target.
+- **Plan** — candidate gaps in prerequisite-first order, each with a curated tip and a reason.
 
 Worked example: a student misses *algebraic expressions* and *linear equations*. Both are gaps, but
 the root cause is *algebraic expressions* because nothing below it is missing. The plan starts
@@ -100,6 +104,9 @@ Full details are in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
   explanations, and skill labels stay on the server.
 - **Body size cap** of 32 KB, `x-powered-by` disabled, 8-second timeout on AI provider calls.
 - **UUID check** before any database query on the results route.
+- **Share-link access**: results are intentionally readable by anyone who has the UUID share link.
+  There is no account-based ownership or authenticated teacher/student boundary in this release;
+  do not store sensitive student information in diagnostic results.
 - **Safe errors**: the client gets a short message and code. Details go to server logs only.
 - **Dependency hygiene**: Vite 8.4.x and React Router 7.18.8 are current patched releases. See
   [`docs/SECURITY.md`](docs/SECURITY.md) for the advisory review done during the build.
@@ -235,6 +242,27 @@ docs/                      Architecture, security review, AI disclosure
 - Adaptive retest after a student studies one step of the plan.
 - Stored practice history so a teacher can watch a gap close.
 - Accessibility pass with screen-reader testing on the skill map.
+
+## Known limitations
+
+- The current question bank contains one question per skill. A wrong answer is therefore only a
+  provisional signal; the app does not yet have enough independent evidence to distinguish a
+  careless error from a conceptual misunderstanding. A multi-question follow-up bank and persisted
+  retest history are required for confirmed mastery tracking.
+- Learning hints provide explanations and next steps, but the current plan does not track completion
+  or award mastery after remediation.
+- Share links are bearer links. Authentication, per-student ownership, and teacher authorization
+  are not implemented.
+- Database behavior is covered by the existing store implementation, but this branch's integration
+  tests exercise API validation and routing with the in-memory store; they do not prove a live Neon
+  connection or production authorization behavior.
+
+## Testing
+
+Run `npm test` for engine and API boundary tests, `npm run typecheck` for both TypeScript
+configurations, `npm run lint` for ESLint, and `npm run build` for the production client build.
+Run `npm run audit` to inspect high-severity dependency advisories. Test results should be reported
+from the CI run for the exact commit; do not infer a pass from a successful push.
 
 ## License
 

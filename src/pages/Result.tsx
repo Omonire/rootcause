@@ -230,7 +230,7 @@ export function Result() {
         {result.rootCause ? (
           <Reveal className="rootcause-card">
             <div className="rootcause-badge">
-              <span className="pulse-dot coral" /> First missing skill
+              <span className="pulse-dot coral" /> Possible first missing skill
             </div>
             <h2>{result.rootCause.name}</h2>
             <p className="rootcause-desc">{result.rootCause.explanation}</p>
@@ -246,6 +246,17 @@ export function Result() {
               </button>
             </div>
             {renderHint(result.rootCause.skillId)}
+          </Reveal>
+        ) : result.review.some((item) => item.selectedIndex === null) ? (
+          <Reveal className="rootcause-card rootcause-clear">
+            <div className="rootcause-badge">
+              <span className="pulse-dot mint" /> More evidence needed
+            </div>
+            <h2>Complete the remaining questions</h2>
+            <p className="rootcause-desc">
+              Unanswered questions are not counted as learning gaps. Retake this diagnostic to complete
+              the evidence before a root cause is suggested.
+            </p>
           </Reveal>
         ) : (
           <Reveal className="rootcause-card rootcause-clear">
