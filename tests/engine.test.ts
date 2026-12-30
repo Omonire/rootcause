@@ -5,7 +5,6 @@ import {
   UnknownTopicError,
   evaluateDiagnostic,
   getAncestors,
-  getClosure,
   getDiagnosticQuestions,
   getTopic,
   validateSkillGraph,
