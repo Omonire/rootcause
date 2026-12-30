@@ -276,8 +276,7 @@ export function Result() {
             <p className="section-kicker">Your skill map</p>
             <h2 id="map-heading" className="result-h2">See the whole skill map</h2>
             <p className="result-lead">
-              Each column is a grade level. Lines show what depends on what. The glowing path is
-              the shortest route from your first missing skill to {result.topicName}.
+              Each column is a grade level. Lines show what depends on what. The highlighted path is the shortest route from a possible earlier gap to {result.topicName}, when the evidence supports one.
             </p>
           </Reveal>
           <Reveal className="map-card glass" delay={0.05}>
@@ -349,10 +348,10 @@ export function Result() {
           </Reveal>
           <div className="review-list">
             {result.review.map((item, index) => (
-              <Reveal key={item.questionId} className={`review-card glass ${item.correct ? 'is-correct' : 'is-wrong'}`} delay={index * 0.03}>
+              <Reveal key={item.questionId} className={`review-card glass ${item.correct ? 'is-correct' : item.selectedIndex === null ? 'is-unanswered' : 'is-wrong'}`} delay={index * 0.03}>
                 <div className="review-head">
-                  <span className={`review-icon ${item.correct ? 'ok' : 'bad'}`} aria-hidden="true">
-                    {item.correct ? '✓' : '✕'}
+                  <span className={`review-icon ${item.correct ? 'ok' : item.selectedIndex === null ? 'neutral' : 'bad'}`} aria-hidden="true">
+                    {item.correct ? '✓' : item.selectedIndex === null ? '–' : '✕'}
                   </span>
                   <div>
                     <p className="review-skill">{item.skillName}</p>
@@ -366,8 +365,8 @@ export function Result() {
                     </p>
                   )}
                   {!item.correct && item.selectedIndex === null && (
-                    <p className="answer-line answer-bad">
-                      <span>Your answer</span> Not answered
+                    <p className="answer-line">
+                      <span>Your answer</span> Not answered — no evidence recorded
                     </p>
                   )}
                   <p className="answer-line answer-good">
