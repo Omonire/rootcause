@@ -139,7 +139,11 @@ export class GraphValidationError extends Error {
  * Prerequisites always appear before dependants; ties are resolved by skill id.
  */
 export function validateSkillGraph(skills: Record<string, Skill> = SKILLS): string[] {
-  const ids = Object.keys(skills).sort();
+  const compare = (a: string, b: string): number => {
+    const gradeDiff = skills[a].grade - skills[b].grade;
+    return gradeDiff !== 0 ? gradeDiff : skills[a].name.localeCompare(skills[b].name);
+  };
+  const ids = Object.keys(skills).sort(compare);
   for (const id of ids) {
     const skill = skills[id];
     if (!skill || skill.id !== id) {
@@ -161,7 +165,7 @@ export function validateSkillGraph(skills: Record<string, Skill> = SKILLS): stri
     if (current === 1) throw new GraphValidationError(`Circular prerequisite dependency involving: ${id}`);
     if (current === 2) return;
     state.set(id, 1);
-    for (const prereq of [...skills[id].prerequisites].sort()) visit(prereq);
+    for (const prereq of [...skills[id].prerequisites].sort(compare)) visit(prereq);
     state.set(id, 2);
     order.push(id);
   };
