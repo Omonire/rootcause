@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { QUESTIONS, SKILLS, TOPICS } from '../src/shared/content.ts';
 import {
+  GraphValidationError,
   UnknownTopicError,
   evaluateDiagnostic,
   getAncestors,
   getClosure,
   getDiagnosticQuestions,
   getTopic,
+  validateSkillGraph,
 } from '../src/shared/engine.ts';
 
 /** Build answers where every question is correct. */
@@ -142,5 +144,56 @@ describe('diagnostic scoring', () => {
       base.map((answer, index) => (index === 0 ? { ...answer, selectedIndex: 99 } : answer)),
     );
     expect(result.score.correct).toBe(base.length - 1);
+  });
+});
+
+
+describe('graph validation and ordering', () => {
+  it('returns a deterministic prerequisite-first order', () => {
+    const first = validateSkillGraph();
+    const second = validateSkillGraph();
+    expect(first).toEqual(second);
+    for (const skillId of first) {
+      const position = first.indexOf(skillId);
+      for (const prereq of SKILLS[skillId].prerequisites) {
+        expect(first.indexOf(prereq)).toBeLessThan(position);
+      }
+    }
+  });
+
+  it('rejects missing prerequisite references', () => {
+    const invalid = {
+      sample: { ...SKILLS['number-sense'], id: 'sample', prerequisites: ['missing'] },
+    };
+    expect(() => validateSkillGraph(invalid)).toThrow(GraphValidationError);
+  });
+
+  it('rejects self-references and duplicate prerequisite edges', () => {
+    const self = {
+      sample: { ...SKILLS['number-sense'], id: 'sample', prerequisites: ['sample'] },
+    };
+    const duplicate = {
+      sample: { ...SKILLS['number-sense'], id: 'sample', prerequisites: ['number-sense', 'number-sense'] },
+      'number-sense': SKILLS['number-sense'],
+    };
+    expect(() => validateSkillGraph(self)).toThrow(/Self prerequisite/);
+    expect(() => validateSkillGraph(duplicate)).toThrow(/Duplicate prerequisite/);
+  });
+
+  it('detects circular dependencies without hanging', () => {
+    const a = { ...SKILLS['number-sense'], id: 'a', prerequisites: ['b'] };
+    const b = { ...SKILLS['number-sense'], id: 'b', prerequisites: ['a'] };
+    expect(() => validateSkillGraph({ a, b })).toThrow(/Circular prerequisite/);
+  });
+});
+
+describe('answer payload stability', () => {
+  it('uses the first answer when duplicate question ids are supplied', () => {
+    const question = getDiagnosticQuestions('linear-equations')[0];
+    const result = evaluateDiagnostic('linear-equations', [
+      { questionId: question.id, selectedIndex: question.correctIndex },
+      { questionId: question.id, selectedIndex: (question.correctIndex + 1) % question.options.length },
+    ]);
+    expect(result.review.find((item) => item.questionId === question.id)?.correct).toBe(true);
   });
 });
