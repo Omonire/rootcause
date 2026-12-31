@@ -156,7 +156,7 @@ describe('diagnostic scoring', () => {
     );
     expect(result.rootCause?.skillId).toBe('algebraic-expressions');
     expect(result.rootCause?.confidence).toBe('provisional');
-    expect(result.summary).toContain('possible gap');
+    expect(result.summary).toContain('possible earlier gap');
   });
 
   it('ignores answers for questions outside the topic', () => {
