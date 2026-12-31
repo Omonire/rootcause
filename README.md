@@ -2,10 +2,10 @@
 
 **Find the gap. Unlock the topic.**
 
-Rootcause is a learning diagnostic. A student picks a topic that feels hard, answers a short quiz,
-and gets back the **root cause**: the earliest skill in the prerequisite chain that is missing and
-blocks everything above it. The result includes a skill map, an ordered study plan, and a question
-review.
+Rootcause is a multi-subject learning diagnostic prototype. A student picks a topic that feels hard,
+answers a short set of questions, and gets a provisional signal about an earlier skill that may be
+blocking progress. The result includes a prerequisite map, an ordered study plan, and a question review.
+It currently covers mathematics, biology, physics, chemistry, English language, and computer science.
 
 Built for **ConstructEd 2026** (LeapOn) — thematic track *Understand and Diagnose*, submission
 track *App / Software Development*.
@@ -28,10 +28,8 @@ gap, and gives a plan that starts there.
 
 ## What it does
 
-1. **Pick a topic** — percentages, linear equations, systems, quadratic equations, or rational
-   expressions.
-2. **Answer a diagnostic** — one question per skill in the topic's prerequisite closure (4 to 9
-   questions). Answers are scored on the server; correct answers are never sent to the browser.
+1. **Pick a topic** — choose from mathematics, biology, physics, chemistry, English language, or computer science.
+2. **Answer a diagnostic** — answer the available checks for the selected topic and its prerequisites. Answers are scored on the server; correct answers are never sent to the browser.
 3. **Get the root cause** — a colour-coded prerequisite map, the focus path from the earliest gap
    to the target topic, an ordered study plan, and a review of every question.
 4. **Ask for a hint** — curated hints work out of the box. If an AI provider key is set, the hint
@@ -44,7 +42,7 @@ gap, and gives a plan that starts there.
 The engine is pure TypeScript in [`src/shared/engine.ts`](src/shared/engine.ts). It has no I/O, so
 it runs on the server, in tests, and in the browser.
 
-- **Skill graph** — 14 skills for grades 4–9 with directed prerequisite edges
+- **Skill graph** — 29 skills across six subject areas, with directed prerequisite edges
   ([`src/shared/content.ts`](src/shared/content.ts)).
 - **Graph validation** — prerequisite references, duplicate edges, self-dependencies, and cycles
   are checked before a closure is used. Invalid graphs fail explicitly instead of recursing forever.
@@ -53,8 +51,9 @@ it runs on the server, in tests, and in the browser.
 - **Scoring** — correct responses mark skills mastered; incorrect responses mark candidate gaps;
   unanswered responses remain unseen and are not treated as proof of a misconception.
 - **Candidate root cause** — the earliest candidate gap without an earlier candidate gap among its
-  prerequisites. The current curriculum has one question per skill, so this is explicitly provisional
-  and must be reviewed and retested before it is treated as a confirmed learning diagnosis.
+  prerequisites. Mathematics currently has one question per skill; the five added subject areas have
+  two checks per skill. All findings remain provisional because the bank has not been calibrated with
+  real learner outcomes or repeated attempts.
 - **Focus path** — deterministic shortest chain of "is a prerequisite of" edges from the candidate
   root to the target.
 - **Plan** — candidate gaps in prerequisite-first order, each with a curated tip and a reason.
@@ -226,36 +225,32 @@ docs/                      Architecture, security review, AI disclosure
 .github/                   CI, deploy workflow, CodeQL, Dependabot
 ```
 
-## How it maps to the judging criteria
+## Honest assessment against ConstructEd's judging criteria
 
-| Criterion | How Rootcause answers it |
-| --- | --- |
-| Clarity and significance of the problem — 30% | One clear problem: scores hide earlier gaps. The landing page states it, and the result names one root cause. |
-| Creativity and originality — 25% | Root-cause tracing over a prerequisite graph, hidden-gap detection, and a focus path instead of a generic quiz score. |
-| Quality of solution or prototype — 25% | Deployed, typed, tested, documented, secured. Full flow from topic picker to shareable map. |
-| Depth of evaluation and planning — 20% | Deterministic engine with unit tests, an ordered study plan, question-by-question review, and an optional AI hint layer that degrades safely. |
+| Criterion | Current evidence | Real gap |
+| --- | --- | --- |
+| Clarity and significance — 30% | The problem is clear: scores show performance but often hide prerequisite gaps. | The submission needs stronger evidence from learners and educators showing how often this happens and who is most affected. |
+| Creativity and originality — 25% | Rootcause uses a prerequisite graph to trace a missed topic toward earlier candidate gaps. | Knowledge graphs and diagnostic tutors already exist. Our current differentiation is modest; we need to prove that the evidence and follow-up loop are more useful, not just describe the graph as novel. |
+| Quality of solution or prototype — 25% | The prototype has a topic picker, server-scored diagnostics, a prerequisite map, study plan, review, optional hints, and shareable results. It now covers six subject areas. | Coverage is still a small curated sample. There is no full lesson experience, no persisted retest loop, no student/teacher accounts, and no validated live-class workflow. |
+| Evaluation and planning — 20% | Unit tests check graph validity, scoring behavior, and API boundaries. An evaluation protocol is documented in [`docs/EVALUATION.md`](docs/EVALUATION.md). | Unit tests do not prove learning impact. We have not run a learner pilot, measured diagnostic accuracy, tested accessibility with learners, or compared learning before and after remediation. No efficacy claim is being made. |
 
 ## Roadmap
 
-- More subjects (biology, chemistry, physics) and more skills per subject.
-- Teacher view: aggregate which root causes a class shares.
-- Adaptive retest after a student studies one step of the plan.
-- Stored practice history so a teacher can watch a gap close.
-- Accessibility pass with screen-reader testing on the skill map.
+- Increase curriculum depth within each of the six subjects, with curriculum review by qualified educators.
+- Add misconception-specific distractors and multi-step diagnostic items.
+- Add a retest flow using new questions, then persist before/after evidence.
+- Add student ownership and teacher authorization before building class-level analytics.
+- Run a small, consent-based learner pilot and publish the methodology and results.
+- Complete keyboard, screen-reader, and mobile accessibility testing.
 
 ## Known limitations
 
-- The current question bank contains one question per skill. A wrong answer is therefore only a
-  provisional signal; the app does not yet have enough independent evidence to distinguish a
-  careless error from a conceptual misunderstanding. A multi-question follow-up bank and persisted
-  retest history are required for confirmed mastery tracking.
-- Learning hints provide explanations and next steps, but the current plan does not track completion
-  or award mastery after remediation.
+- Mathematics currently has one question per skill; the five new subject areas have two checks per skill. A wrong response is still only a provisional signal. The distractors and question difficulty have not been validated with learners, and even two items are not enough to confirm a misconception reliably.
+- Learning hints provide explanations and next steps, but the current plan does not track completion or award mastery after remediation. Retesting with unseen questions is not implemented.
 - Share links are bearer links. Authentication, per-student ownership, and teacher authorization
   are not implemented.
-- Database behavior is covered by the existing store implementation, but this branch's integration
-  tests exercise API validation and routing with the in-memory store; they do not prove a live Neon
-  connection or production authorization behavior.
+- Unit tests validate software behavior, not learning outcomes. No real learner pilot, diagnostic accuracy study, or measured learning-gain evaluation has been completed.
+- Database behavior is covered by the existing store implementation, but the integration tests exercise API validation and routing with the in-memory store; they do not prove a live Neon connection or production authorization behavior.
 
 ## Testing
 
