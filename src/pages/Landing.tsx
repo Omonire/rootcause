@@ -243,16 +243,17 @@ export function Landing() {
           {[0, 1].map((copy) => (
             <div className="marquee-group" key={copy}>
               {[
-                'Order of operations',
                 'Fractions',
                 'Percentages',
-                'Expressions',
-                'Linear equations',
-                'Factoring',
-                'Polynomials',
-                'Quadratics',
-                'Systems',
-                'Rational expressions',
+                'Cell structure',
+                'Human body systems',
+                'Motion and speed',
+                'Forces',
+                'States of matter',
+                'Chemical reactions',
+                'Reading inference',
+                'Algorithms',
+                'Variables',
               ].map((item) => (
                 <span key={`${copy}-${item}`} className="marquee-item">
                   {item}
@@ -335,7 +336,7 @@ export function Landing() {
               {
                 step: '02',
                 title: 'Answer a short quiz',
-                body: `About ${QUESTIONS.length <= 14 ? '4 to 9' : '6 to 10'} questions, one per skill. Your answers are checked privately so you cannot see the answers while taking it.`,
+                body: 'A short set of questions checks the topic and the earlier skills it depends on. Your answers are scored privately, so correct answers are not exposed while you take the diagnostic.',
                 tag: 'Diagnose',
               },
               {
@@ -373,8 +374,8 @@ export function Landing() {
             <Reveal className="bento-card bento-map glass" delay={0.02}>
               <h3>A real skill map</h3>
               <p>
-                {skillCount} skills across grades 4 to 9, connected by what each one needs first.
-                The map shows what you know, what is missing, and what is blocked.
+                {skillCount} skills across mathematics, biology, physics, chemistry, English, and computer science.
+                The map shows what you answered correctly, where a possible gap appeared, and what may be blocked.
               </p>
               <div className="mini-map" aria-hidden="true">
                 {[
