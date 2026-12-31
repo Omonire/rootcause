@@ -1,8 +1,9 @@
 /**
  * Curated curriculum content for Rootcause.
  *
- * The module defines a small prerequisite graph for middle- and high-school
- * mathematics, plus one diagnostic question per skill. Content lives in code
+ * The module defines a curated prerequisite graph across six subject areas.
+ * Mathematics currently has one question per skill; newer subject areas have
+ * two checks per skill. Content lives in code
  * so the app works without a database or an AI key. Every skill carries a
  * short study tip and a statement of why it matters, which the hint layer
  * uses as its offline fallback.
