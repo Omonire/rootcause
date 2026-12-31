@@ -10,7 +10,7 @@ It currently covers mathematics, biology, physics, chemistry, English language, 
 Built for **ConstructEd 2026** (LeapOn) — thematic track *Understand and Diagnose*, submission
 track *App / Software Development*.
 
-- Live app: `https://rootcause.vercel.app` (set after the first deploy)
+- Live app: `https://rootcause-tau.vercel.app`
 - Repository: `https://github.com/Omonire/rootcause`
 - License: MIT
 
