@@ -62,6 +62,11 @@ describe('content graph', () => {
     }
   });
 
+  it('keeps question identifiers unique and returns every item for a skill', () => {
+    expect(new Set(QUESTIONS.map((question) => question.id)).size).toBe(QUESTIONS.length);
+    expect(getDiagnosticQuestions('cell-structure')).toHaveLength(2);
+  });
+
   it('covers every topic target with at least one question', () => {
     for (const topic of TOPICS) {
       const questions = getDiagnosticQuestions(topic.id);
