@@ -10,7 +10,7 @@ import {
 } from 'motion/react';
 import { Footer } from '../components/Footer';
 import { Reveal } from '../components/Reveal';
-import { QUESTIONS, SKILLS, TOPICS } from '../shared/content';
+import { SKILLS, TOPICS } from '../shared/content';
 
 interface StarNode {
   id: string;
