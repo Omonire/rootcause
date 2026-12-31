@@ -47,24 +47,43 @@ describe('content graph', () => {
     }
   });
 
-  it('has one question per skill, with a valid correct index', () => {
+  it('has a valid question bank with unique ids and valid correct indexes', () => {
     for (const skill of Object.values(SKILLS)) {
-      const question = QUESTIONS.find((item) => item.skillId === skill.id);
-      if (!question) {
+      const questions = QUESTIONS.filter((item) => item.skillId === skill.id);
+      if (questions.length === 0) {
         // Skills outside every topic closure do not need a question.
         continue;
       }
-      expect(question.correctIndex).toBeGreaterThanOrEqual(0);
-      expect(question.correctIndex).toBeLessThan(question.options.length);
-      expect(new Set(question.options).size).toBe(question.options.length);
+      for (const question of questions) {
+        expect(question.correctIndex).toBeGreaterThanOrEqual(0);
+        expect(question.correctIndex).toBeLessThan(question.options.length);
+        expect(new Set(question.options).size).toBe(question.options.length);
+      }
     }
+  });
+
+  it('keeps question identifiers unique and returns every item for a skill', () => {
+    expect(new Set(QUESTIONS.map((question) => question.id)).size).toBe(QUESTIONS.length);
+    expect(getDiagnosticQuestions('cell-structure')).toHaveLength(2);
   });
 
   it('covers every topic target with at least one question', () => {
     for (const topic of TOPICS) {
       const questions = getDiagnosticQuestions(topic.id);
-      expect(questions.length, topic.id).toBeGreaterThanOrEqual(3);
+      expect(questions.length, topic.id).toBeGreaterThanOrEqual(2);
       expect(questions.some((question) => question.skillId === topic.targetSkillId)).toBe(true);
+    }
+  });
+
+  it('covers mathematics and five additional subject areas', () => {
+    expect(new Set(TOPICS.map((topic) => topic.subject))).toEqual(new Set([
+      'Number & Ratio', 'Algebra', 'Advanced Algebra', 'Biology', 'Physics', 'Chemistry', 'English Language', 'Computer Science',
+    ]));
+  });
+
+  it('provides multiple independent checks for each new-subject skill', () => {
+    for (const skill of Object.values(SKILLS).filter((item) => ['Biology', 'Physics', 'Chemistry', 'English Language', 'Computer Science'].some((subject) => TOPICS.some((topic) => topic.subject === subject && topic.targetSkillId === item.id)))) {
+      expect(QUESTIONS.filter((question) => question.skillId === skill.id).length, skill.id).toBeGreaterThanOrEqual(2);
     }
   });
 
@@ -130,15 +149,14 @@ describe('diagnostic scoring', () => {
     expect(result.headline).toContain('More evidence needed');
   });
 
-  it('labels a single-question root cause as provisional', () => {
+  it('labels a candidate root cause as provisional', () => {
     const result = evaluateDiagnostic(
       'linear-equations',
       wrongFor('linear-equations', ['algebraic-expressions']),
     );
     expect(result.rootCause?.skillId).toBe('algebraic-expressions');
     expect(result.rootCause?.confidence).toBe('provisional');
-    // The user-facing summary describes the evidence as one response.
-    expect(result.summary).toContain('one response');
+    expect(result.summary).toContain('possible earlier gap');
   });
 
   it('ignores answers for questions outside the topic', () => {

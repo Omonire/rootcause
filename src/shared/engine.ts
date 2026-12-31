@@ -193,19 +193,20 @@ export function getClosure(topicId: string): string[] {
 }
 
 /**
- * Return the questions for a topic, ordered by prerequisite order.
+ * Return every available question for a topic's prerequisite closure, grouped in prerequisite order.
  *
  * @param topicId - Topic identifier.
  * @returns Questions that cover the topic and its prerequisites.
  */
 export function getDiagnosticQuestions(topicId: string): Question[] {
   const order = getClosure(topicId);
-  const questions: Question[] = [];
-  for (const skillId of order) {
-    const question = QUESTIONS.find((item) => item.skillId === skillId);
-    if (question) questions.push(question);
-  }
-  return questions;
+  const rank = new Map(order.map((skillId, index) => [skillId, index]));
+  return QUESTIONS
+    .filter((question) => rank.has(question.skillId))
+    .sort((a, b) => {
+      const skillOrder = (rank.get(a.skillId) ?? 0) - (rank.get(b.skillId) ?? 0);
+      return skillOrder !== 0 ? skillOrder : a.id.localeCompare(b.id);
+    });
 }
 
 /**
@@ -366,16 +367,16 @@ export function evaluateDiagnostic(
       name: rootSkill.name,
       explanation: rootSkill.description,
       why: rootSkill.why,
-      // The current content bank has one item per skill, so a wrong answer
-      // identifies a candidate to verify, not a confirmed misconception.
+      // The question bank is still formative rather than empirically calibrated. A wrong
+      // response identifies a candidate gap to verify, not a confirmed misconception.
       confidence: 'provisional',
     };
     if (primaryRoot === topic.targetSkillId) {
       headline = `The gap is in ${topic.name} itself`;
-      summary = `Your earlier skills were answered correctly. ${rootSkill.name} is a candidate gap based on one question, so review it and retest before treating it as confirmed.`;
+      summary = `Your earlier skills were answered correctly. Your responses suggest a possible gap in ${rootSkill.name}; review it and retest before treating it as confirmed.`;
     } else if (targetMastered) {
       headline = `Hidden gap: ${rootSkill.name}`;
-      summary = `You solved the ${topic.name} question, but one response suggests a possible earlier gap in ${rootSkill.name}. Review and retest it before drawing a firm conclusion.`;
+      summary = `You solved the ${topic.name} question, but your responses suggest a possible earlier gap in ${rootSkill.name}. Review and retest it before drawing a firm conclusion.`;
     } else {
       headline = `The root cause is ${rootSkill.name}`;
       summary = `${topic.name} depends on ${rootSkill.name}. That earlier gap is the first thing to fix. Each step below unlocks the next.`;
